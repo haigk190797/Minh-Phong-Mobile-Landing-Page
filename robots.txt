@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /Code.gs
+Disallow: /Ảnh%20gốc%20(chưa%20nén)/
+
+Sitemap: https://minhphongmobile.com/sitemap.xml
