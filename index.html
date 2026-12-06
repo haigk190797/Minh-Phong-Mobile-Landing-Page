@@ -445,6 +445,19 @@
 
   /* Why choose us */
   .why-section{padding:52px 0;}
+  .blog-home{padding:10px 0 52px;}
+  /* Bài viết (blog) */
+  .blog-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;}
+  .blog-card{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.08);display:flex;flex-direction:column;color:inherit;text-decoration:none;transition:transform .2s,box-shadow .2s;}
+  .blog-card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.12);}
+  .blog-card img{width:100%;aspect-ratio:16/10;object-fit:cover;background:#F1EFEC;display:block;}
+  .blog-card .bc-body{padding:14px 16px 18px;}
+  .blog-card h3{font-size:16.5px;line-height:1.35;margin:0 0 6px;color:var(--dark);}
+  .blog-card p{font-size:14px;color:var(--gray);line-height:1.5;margin:0;}
+  .blog-card .bc-more{display:inline-block;margin-top:10px;font-weight:700;color:var(--accent);font-size:14px;}
+  .blog-all{text-align:center;margin-top:22px;}
+  .blog-all a{display:inline-block;padding:11px 22px;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none;}
+
   .why-grid{
     display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
     gap:20px;margin-top:30px;
@@ -816,6 +829,7 @@
           <a href="#phu-kien" onclick="closeMenu()">🎧 <span data-i18n="menu_accessories">Phụ kiện</span></a>
           <a href="sua-chua.html">🔧 <span data-i18n="menu_repair">Sửa chữa</span></a>
           <a href="tuyen-dung/">💼 <span>Tuyển dụng</span></a>
+          <a href="blog/">📰 <span data-i18n="menu_blog">Bài viết</span></a>
         </div>
       </div>
       <div class="header-search-wrap">
@@ -834,6 +848,7 @@
         <a href="#phu-kien" data-i18n="menu_accessories">Phụ kiện</a>
         <a href="sua-chua.html" data-i18n="menu_repair">Sửa chữa</a>
         <a href="tuyen-dung/">Tuyển dụng</a>
+        <a href="blog/" data-i18n="menu_blog">Bài viết</a>
         <a href="#lien-he" data-i18n="nav_contact">Liên Hệ</a>
       </nav>
       <div class="lang-switch">
@@ -3283,6 +3298,31 @@
     </div>
   </section>
 
+  <section id="bai-viet" class="blog-home">
+    <div class="wrap">
+      <div class="section-heading">
+        <h2 data-i18n="blog_title">Kinh Nghiệm Hay Từ Minh Phong</h2>
+        <p data-i18n="blog_sub">Mẹo mua máy, bảng giá sửa chữa và hướng dẫn cho khách tại Khánh Hòa</p>
+      </div>
+      <div class="blog-grid">
+        <!-- BLOG-HOME: giữ 3 bài mới nhất -->
+        <a class="blog-card" href="blog/kinh-nghiem-mua-iphone-cu-nha-trang.html">
+          <img src="Ảnh máy 99/used-15-promax.jpg" alt="Kinh nghiệm mua iPhone cũ Nha Trang: checklist kiểm máy" loading="lazy">
+          <div class="bc-body"><h3>Kinh nghiệm mua iPhone cũ Nha Trang: checklist kiểm máy</h3><p>iPhone 99% là gì, khác 98% ra sao, lock hay quốc tế, LL/A. Checklist 10 bước kiểm máy và bảng giá theo tầm tiền.</p><span class="bc-more">Đọc bài →</span></div>
+        </a>
+        <a class="blog-card" href="blog/bang-gia-thay-pin-iphone-nha-trang.html">
+          <img src="Ảnh máy 99/11 Đen.png" alt="Bảng giá thay pin iPhone Nha Trang, Ninh Hòa" loading="lazy">
+          <div class="bc-body"><h3>Bảng giá thay pin iPhone Nha Trang, Ninh Hòa</h3><p>Giá thay pin từng đời iPhone, đã gồm công, bảo hành 12 tháng 1 đổi 1. Nhận thay ở cả 3 chi nhánh.</p><span class="bc-more">Đọc bài →</span></div>
+        </a>
+        <a class="blog-card" href="blog/mua-iphone-ninh-hoa.html">
+          <img src="Ảnh máy 99/13 Đen.jpg" alt="Mua iPhone Ninh Hòa: máy mới, 99% tại 197 Trần Quý Cáp" loading="lazy">
+          <div class="bc-body"><h3>Mua iPhone Ninh Hòa: máy mới, 99% tại 197 Trần Quý Cáp</h3><p>Ở Ninh Hòa khỏi chạy vào Nha Trang: CN3 có iPhone mới, iPhone 99%, bảng giá tham khảo và checklist kiểm máy.</p><span class="bc-more">Đọc bài →</span></div>
+        </a>
+      </div>
+      <div class="blog-all"><a href="blog/" data-i18n="blog_all">Xem tất cả bài viết</a></div>
+    </div>
+  </section>
+
   <section id="lien-he" class="contact-section">
     <div class="wrap">
       <h2 data-i18n="contact_title">Cần Tư Vấn? Liên Hệ Ngay</h2>
@@ -3429,7 +3469,7 @@
 
     var I18N = {
       en: {
-        menu_new:"New Phones", menu_used:"99% Used", menu_repair:"Repair",
+        menu_new:"New Phones", menu_used:"99% Used", menu_repair:"Repair", menu_blog:"Articles",
         menu_macbook:"MacBook", menu_ipad:"iPad", menu_accessories:"Accessories",
         nav_new:"New Phones", nav_used:"99% Used", nav_contact:"Contact",
         cta_hotsale:"Hot Sale", cta_repair:"Repair",
@@ -3451,6 +3491,7 @@
         video_title:"What Customers Say About Minh Phong Mobile",
         video_sub:"Real customer review videos — updated regularly",
         video_caption:"Video coming soon",
+        blog_title:"Tips from Minh Phong", blog_sub:"Buying tips, repair prices and guides for customers in Khanh Hoa", blog_all:"See all articles",
         why_title:"Why Choose Minh Phong Mobile", why_sub:"Committed to trust with every customer",
         why1_h:"Genuine phones, accurate description",
         why1_p:"Carefully inspected before delivery, exactly as described in the listing.",
@@ -3488,7 +3529,7 @@
         msg_need_name:"Please enter your full name."
       },
       ru: {
-        menu_new:"Новые телефоны", menu_used:"Б/у 99%", menu_repair:"Ремонт",
+        menu_new:"Новые телефоны", menu_used:"Б/у 99%", menu_repair:"Ремонт", menu_blog:"Статьи",
         menu_macbook:"MacBook", menu_ipad:"iPad", menu_accessories:"Аксессуары",
         nav_new:"Новые телефоны", nav_used:"Б/у 99%", nav_contact:"Контакты",
         cta_hotsale:"Горячие предложения", cta_repair:"Ремонт",
@@ -3511,6 +3552,7 @@
         video_title:"Что говорят клиенты о Minh Phong Mobile",
         video_sub:"Настоящие видеоотзывы клиентов — регулярно обновляются",
         video_caption:"Видео скоро будет",
+        blog_title:"Полезные советы от Minh Phong", blog_sub:"Советы по покупке, цены на ремонт и инструкции для клиентов в Кханьхоа", blog_all:"Все статьи",
         why_title:"Почему выбирают Minh Phong Mobile", why_sub:"Мы гарантируем доверие каждому клиенту",
         why1_h:"Подлинные телефоны, точное описание",
         why1_p:"Тщательно проверяются перед доставкой, точно соответствуют описанию.",
