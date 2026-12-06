@@ -1,0 +1,45 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="../css/style.css"><title>Ứng viên</title></head><body><main class="wrap" id="main"></main><script type="module">
+import {init,db,$,$$,esc,fmt,fmtD,badge,steps,param,toast,gon} from '../js/ui.js';
+import {ALL_ST,STEPS,REJECT,doiTrangThai,cvUrl} from '../js/data.js';
+const me=await init({need:'admin'}); const m=$('#main'), id=param('id');
+const tins=await db.list('tin_tuyen'); const tn=Object.fromEntries(tins.map(t=>[t.id,t.tieu_de]));
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
+if(!id){
+  m.innerHTML=`<h1>Danh sách ứng viên</h1><div class="card"><div class="grid g4"><div><label for="q">Tìm tên / SĐT / email / mã</label><input id="q" type="search"></div><div><label for="fv">Vị trí</label><select id="fv"><option value="">Tất cả</option>${tins.map(t=>`<option value="${esc(t.id)}">${esc(t.tieu_de)}</option>`).join('')}</select></div><div><label for="ft">Trạng thái</label><select id="ft"><option value="">Tất cả</option>${ALL_ST.map(s=>`<option>${s}</option>`).join('')}</select></div><div><label for="so">Sắp xếp theo ngày nộp</label><select id="so"><option value="d">Mới nhất trước</option><option value="a">Cũ nhất trước</option></select></div></div></div><p class="muted" id="n"></p><table class="rt"><thead><tr><th>Mã</th><th>Họ tên</th><th>Vị trí</th><th>Ngày nộp</th><th>Trạng thái</th></tr></thead><tbody id="b"></tbody></table>`;
+  if(param('tt')) $('#ft').value=param('tt');
+  let all=[];
+  const draw=()=>{const q=norm($('#q').value.trim()),v=$('#fv').value,t=$('#ft').value,d=$('#so').value==='d';
+    const r=all.filter(h=>(!v||h.tin_id===v)&&(!t||h.trang_thai===t)&&(!q||norm([h.ho_ten,h.sdt,h.email,h.ma_ho_so].join(' ')).includes(q))).sort((a,b)=>(a.tao_luc<b.tao_luc?-1:1)*(d?-1:1));
+    $('#n').textContent=r.length+' hồ sơ'; $('#b').innerHTML=r.map(h=>`<tr><td data-l="Mã">${esc(h.ma_ho_so)}</td><td data-l="Họ tên"><a href="ung-vien.html?id=${esc(h.id)}"><b>${esc(h.ho_ten)}</b></a><br><span class="muted">${esc(h.sdt)}</span></td><td data-l="Vị trí">${esc(tn[h.tin_id]||'')}</td><td data-l="Ngày nộp">${fmtD(h.tao_luc)}</td><td data-l="Trạng thái">${badge(h.trang_thai)}</td></tr>`).join('')||'<tr><td>Không có hồ sơ phù hợp.</td></tr>';};
+  const load=async()=>{all=await db.list('ho_so_ung_tuyen');draw();};
+  ['q','fv','ft','so'].forEach(k=>$('#'+k).addEventListener('input',draw)); db.subscribe(['ho_so_ung_tuyen'],load); await load();
+}else{
+  const draw=async()=>{
+    const h=await db.get('ho_so_ung_tuyen',id);
+    if(!h){m.innerHTML='<div class="card"><h1>Không tìm thấy hồ sơ</h1><a href="ung-vien.html">← Danh sách</a></div>';return;}
+    const [ls,notes,lich,emails,pcs]=await Promise.all([db.list('lich_su_trang_thai',{eq:{ho_so_id:id},order:'luc',desc:true}),db.list('ghi_chu',{eq:{ho_so_id:id},order:'tao_luc',desc:true}),db.list('lich_phong_van',{eq:{ho_so_id:id},order:'thoi_gian'}),db.list('lich_su_email',{eq:{ho_so_id:id},order:'luc',desc:true}),db.list('phieu_cham_diem')]);
+    const pc=Object.fromEntries(pcs.map(p=>[p.lich_id,p]));
+    const k=STEPS.indexOf(h.trang_thai), next=STEPS[k+1], fin=h.trang_thai===REJECT||h.trang_thai==='Nhận việc';
+    const F=[['diem_chuyen_mon','Chuyên môn'],['diem_giao_tiep','Giao tiếp'],['diem_thai_do','Thái độ'],['diem_van_hoa','Phù hợp văn hóa'],['diem_kinh_nghiem','Kinh nghiệm']];
+    const avg=p=>(F.reduce((s,[c])=>s+p[c],0)/5).toFixed(1);
+    const link=l=>/^https?:\/\//.test(l)?`<a href="${esc(l)}" target="_blank" rel="noopener">${esc(l)}</a>`:esc(l);
+    m.innerHTML=`<a href="ung-vien.html">← Danh sách</a><div class="row sp"><h1>${esc(h.ho_ten)}</h1>${badge(h.trang_thai)}</div>
+    <div class="grid g2"><div class="card"><h3 style="margin-top:0">Thông tin nộp đơn</h3><p>Mã: <b>${esc(h.ma_ho_so)}</b><br>Vị trí: ${esc(tn[h.tin_id]||'')}<br>SĐT: <a href="tel:${esc(h.sdt)}">${esc(h.sdt)}</a><br>Email: ${esc(h.email)}<br>Nộp lúc: ${fmt(h.tao_luc)}<br>Tài khoản: ${h.nguoi_dung_id?'Có':'Khách (chưa gắn tài khoản)'}</p><p class="pre"><b>Giới thiệu:</b> ${esc(h.gioi_thieu||'(không có)')}</p><p class="row">${h.cv_duong_dan?`<button class="btn alt sm" id="cv">Xem / tải CV</button>`:'<span class="muted">Không có CV</span>'}<a class="btn alt sm" href="email.html?hs=${esc(h.id)}">Soạn email</a>${gon?'':`<a class="btn alt sm" href="hoi-dap.html?hs=${esc(h.id)}">Chat</a>`}<a class="btn alt sm" href="tel:${esc(h.sdt)}">Gọi điện</a><a class="btn alt sm" target="_blank" rel="noopener" href="https://zalo.me/${esc(h.sdt.replace(/\D/g,''))}">Nhắn Zalo</a><a class="btn alt sm" href="phong-van.html?hs=${esc(h.id)}">Đặt lịch PV</a></p></div>
+    <div class="card"><h3 style="margin-top:0">Trạng thái</h3>${steps(h.trang_thai)}<p class="row">${next&&!fin?`<button class="btn" id="nx">Chuyển sang "${next}"</button>`:''}${fin?'':`<button class="btn red" id="rj">Từ chối</button>`}</p><h3>Lịch sử đổi trạng thái</h3>${ls.map(x=>`<div class="muted">${fmt(x.luc)}: ${esc(x.tu)} → ${esc(x.den)}</div>`).join('')||'<span class="muted">Chưa có.</span>'}</div></div>
+    <div class="card"><h3 style="margin-top:0">Lịch phỏng vấn và phiếu chấm điểm</h3>${lich.map(l=>{const p=pc[l.id];return `<div class="card" style="background:#faf8f5"><b>${fmt(l.thoi_gian)}</b> · ${esc(l.hinh_thuc)} · ${link(l.link_hoac_dia_chi)}
+      <form class="pf" data-l="${esc(l.id)}"><div class="grid g3">${F.map(([c,t])=>`<div><label>${t}<select name="${c}">${[1,2,3,4,5].map(n=>`<option ${(p?p[c]===n:n===3)?'selected':''}>${n}</option>`).join('')}</select></label></div>`).join('')}</div><label>Nhận xét<textarea name="nx" maxlength="1000">${esc(p?.nhan_xet||'')}</textarea></label><p class="row"><button class="btn sm">Lưu phiếu</button><b>${p?'Điểm trung bình: '+avg(p)+' / 5':''}</b></p></form></div>`}).join('')||'<span class="muted">Chưa có lịch phỏng vấn.</span>'}</div>
+    <div class="grid g2"><div class="card"><h3 style="margin-top:0">Ghi chú nội bộ (ứng viên không thấy)</h3><form id="nf"><textarea name="t" maxlength="1000" aria-label="Ghi chú"></textarea><p><button class="btn sm">Thêm ghi chú</button></p></form>${notes.map(n=>`<div class="card pre" style="padding:8px;margin-bottom:6px">${esc(n.noi_dung)}<br><span class="muted">${fmt(n.tao_luc)}</span></div>`).join('')}</div>
+    <div class="card"><h3 style="margin-top:0">Email đã gửi</h3>${emails.map(x=>`<div class="muted">${fmt(x.luc)}: ${esc(x.tieu_de||'')} → ${esc(x.den_email||'')}</div>`).join('')||'<span class="muted">Chưa gửi email nào.</span>'}</div></div>
+    <p><button class="btn red sm" id="del">Xóa hồ sơ này</button></p>`;
+    const run=async(f,ok)=>{try{await f();if(ok)toast(ok);await draw();}catch(x){toast(x.message,1);}};
+    $('#cv')?.addEventListener('click',async()=>{const w=window.open('','_blank');const u=await cvUrl(h.cv_duong_dan);if(u&&w)w.location=u;else{w?.close();toast('Hồ sơ mẫu không có tệp CV đính kèm.',1);}});
+    $('#nx')?.addEventListener('click',()=>run(()=>doiTrangThai(h,next),'Đã chuyển trạng thái.'));
+    $('#rj')?.addEventListener('click',()=>{if(confirm('Từ chối hồ sơ này?'))run(()=>doiTrangThai(h,REJECT),'Đã từ chối hồ sơ.');});
+    $('#nf').onsubmit=e=>{e.preventDefault();const t=e.target.t.value.trim();if(t)run(()=>db.insert('ghi_chu',{ho_so_id:id,noi_dung:t,tac_gia_id:me.id}),'Đã thêm ghi chú.');};
+    $$('.pf').forEach(f=>f.onsubmit=e=>{e.preventDefault();const p=pc[f.dataset.l],row={};F.forEach(([c])=>row[c]=+f[c].value);row.nhan_xet=f.nx.value.trim();
+      run(()=>p?db.update('phieu_cham_diem',p.id,row):db.insert('phieu_cham_diem',{lich_id:f.dataset.l,...row}),'Đã lưu phiếu chấm điểm.');});
+    $('#del').onclick=()=>{if(confirm('Xóa hồ sơ và mọi dữ liệu liên quan? Không hoàn tác được.'))run(async()=>{await db.remove('ho_so_ung_tuyen',id);location.href='ung-vien.html';});};
+  };
+  db.subscribe(['ho_so_ung_tuyen'],()=>{if(!['TEXTAREA','SELECT','INPUT'].includes(document.activeElement?.tagName))draw();}); await draw();
+}
+</script></body></html>

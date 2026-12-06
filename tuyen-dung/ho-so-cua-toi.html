@@ -1,0 +1,27 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hồ sơ của tôi</title><meta name="robots" content="noindex"><link rel="stylesheet" href="css/style.css"></head><body><main class="wrap" id="main">
+<h1>Hồ sơ của tôi</h1><div id="list" aria-live="polite">Đang tải…</div>
+<details class="faq"><summary>Đã nộp đơn khi chưa đăng nhập? Nhận hồ sơ bằng mã</summary><form id="nh" novalidate style="padding-bottom:12px"><div class="grid g2"><div><label for="ma">Mã hồ sơ</label><input id="ma" name="ma" placeholder="MP-XXXXXX"></div><div><label for="em">Email đã dùng khi nộp</label><input id="em" name="em" type="email"></div></div><p><button class="btn alt">Nhận hồ sơ</button></p></form></details>
+<div id="chatw" hidden><h2>Nhắn tin với nhà tuyển dụng</h2><label for="hs">Hồ sơ</label><select id="hs"></select><div id="chat" style="margin-top:10px"></div></div>
+</main><script type="module">
+import {init,db,$,esc,fmt,fmtD,steps,badge,chatBox,toast,errs,okEmail} from './js/ui.js';
+import {nhanHoSo,cvUrl} from './js/data.js';
+const me=await init({need:'user'}); let chatFor='';
+async function draw(){
+  const hs=await db.list('ho_so_ung_tuyen',{eq:{nguoi_dung_id:me.id},order:'tao_luc',desc:true});
+  const tins=Object.fromEntries((await db.list('tin_tuyen')).map(t=>[t.id,t]));
+  const lich=await db.list('lich_phong_van',{order:'thoi_gian'});
+  $('#list').innerHTML=hs.map(h=>{const ls=lich.filter(l=>l.ho_so_id===h.id);
+    return `<div class="card"><div class="row sp"><b>${esc(tins[h.tin_id]?.tieu_de||'Vị trí')}</b>${badge(h.trang_thai)}</div><p class="muted" style="margin:4px 0">Mã ${esc(h.ma_ho_so)} · Nộp ngày ${fmtD(h.tao_luc)}</p>${steps(h.trang_thai)}`
+    +ls.map(l=>`<div class="warn-box" style="margin-top:6px"><b>Lịch phỏng vấn:</b> ${fmt(l.thoi_gian)} · ${esc(l.hinh_thuc)}<br>${/^https?:\/\//.test(l.link_hoac_dia_chi)?`<a href="${esc(l.link_hoac_dia_chi)}" target="_blank" rel="noopener">${esc(l.link_hoac_dia_chi)}</a>`:esc(l.link_hoac_dia_chi)}</div>`).join('')+'</div>';
+  }).join('')||'<div class="card">Bạn chưa có hồ sơ nào. <a href="vi-tri.html">Xem vị trí đang tuyển</a> hoặc nhận hồ sơ bằng mã ở dưới.</div>';
+  const sel=$('#hs'); $('#chatw').hidden=!hs.length;
+  if(hs.length&&!hs.some(h=>h.id===sel.value)){ sel.innerHTML=hs.map(h=>`<option value="${esc(h.id)}">${esc(h.ma_ho_so)} · ${esc(tins[h.tin_id]?.tieu_de||'')}</option>`).join(''); }
+  if(hs.length&&chatFor!==sel.value){chatFor=sel.value;chatBox($('#chat'),chatFor,me,false);}
+}
+$('#hs').onchange=()=>{chatFor=$('#hs').value;chatBox($('#chat'),chatFor,me,false);};
+$('#nh').onsubmit=async e=>{e.preventDefault();const f=e.target;
+  if(errs(f,{ma:f.ma.value.trim()?'':'Nhập mã hồ sơ.',em:okEmail(f.em.value.trim())?'':'Email chưa đúng.'}))return;
+  try{ if(await nhanHoSo(f.ma.value,f.em.value)){toast('Đã thêm hồ sơ vào tài khoản.');f.reset();draw();}else toast('Không tìm thấy hồ sơ khớp mã và email, hoặc hồ sơ đã gắn tài khoản khác.',1);}catch(x){toast(x.message,1);}
+};
+db.subscribe(['ho_so_ung_tuyen','lich_phong_van'],draw); await draw();
+</script></body></html>

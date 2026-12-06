@@ -1,0 +1,34 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nộp đơn ứng tuyển</title><meta name="description" content="Nộp hồ sơ ứng tuyển tại Minh Phong Mobile kèm CV, mất khoảng 2 phút."><link rel="stylesheet" href="css/style.css"></head><body><main class="wrap" id="main" style="max-width:640px">
+<h1>Nộp đơn ứng tuyển</h1>
+<form id="f" class="card" novalidate>
+<label for="tin_id">Vị trí ứng tuyển</label><select id="tin_id" name="tin_id"></select>
+<label for="ho_ten">Họ và tên</label><input id="ho_ten" name="ho_ten" autocomplete="name" maxlength="100">
+<label for="sdt">Số điện thoại</label><input id="sdt" name="sdt" inputmode="numeric" autocomplete="tel" placeholder="0xxxxxxxxx" maxlength="12">
+<label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" maxlength="120">
+<label for="gioi_thieu">Giới thiệu ngắn</label><textarea id="gioi_thieu" name="gioi_thieu" maxlength="1500" placeholder="Vài dòng về bản thân, kinh nghiệm..."></textarea>
+<label for="cv">CV, không bắt buộc (PDF, DOC, DOCX, tối đa 5 MB)</label><input id="cv" name="cv" type="file" accept=".pdf,.doc,.docx">
+<label class="chk" style="margin-top:14px"><input type="checkbox" name="dongy"><span>Tôi đồng ý để Minh Phong Mobile xử lý thông tin cá nhân của tôi cho mục đích tuyển dụng. Thông tin chỉ nhà tuyển dụng xem được.</span></label>
+<p><button class="btn" id="go">Gửi hồ sơ</button></p></form>
+<div id="done" class="ok-box" hidden></div>
+</main><script type="module">
+import {init,db,$,esc,errs,okPhone,okEmail,param,toast,gon} from './js/ui.js';
+import {nopDon} from './js/data.js';
+const me=await init(); const f=$('#f');
+const tins=await db.list('tin_tuyen',{eq:{trang_thai:'mo'},order:'tao_luc',desc:true});
+f.tin_id.innerHTML=tins.map(t=>`<option value="${esc(t.id)}">${esc(t.tieu_de)}</option>`).join(''); if(param('tin')) f.tin_id.value=param('tin');
+if(!tins.length){f.hidden=true;$('#done').hidden=false;$('#done').innerHTML='Hiện chưa có vị trí đang mở.';}
+if(me){f.ho_ten.value=me.ho_ten||'';f.email.value=me.email||'';}
+let busy=false;
+f.onsubmit=async e=>{e.preventDefault(); if(busy) return;
+  const v=Object.fromEntries(new FormData(f)), file=f.cv.files[0];
+  let cvErr=''; if(file){ if(!/\.(pdf|docx?)$/i.test(file.name)) cvErr='CV chỉ nhận PDF, DOC hoặc DOCX.'; else if(file.size>5*1024*1024) cvErr='CV lớn hơn 5 MB, hãy chọn tệp nhỏ hơn.'; }
+  if(errs(f,{ho_ten:v.ho_ten.trim()?'':'Vui lòng nhập họ tên.',sdt:okPhone(v.sdt.trim())?'':'Số điện thoại gồm 10 số, bắt đầu bằng 0.',email:okEmail(v.email.trim())?'':'Email chưa đúng định dạng.',cv:cvErr,dongy:f.dongy.checked?'':'Bạn cần đồng ý để nộp hồ sơ.'})) return;
+  busy=true; $('#go').disabled=true; $('#go').textContent='Đang gửi…';
+  try{ const ma=await nopDon({tin_id:v.tin_id,ho_ten:v.ho_ten.trim(),sdt:v.sdt.trim(),email:v.email.trim(),gioi_thieu:v.gioi_thieu.trim()},file);
+    f.hidden=true; const d=$('#done'); d.hidden=false;
+    if(gon){d.innerHTML=`<h2 style="margin-top:0">Cảm ơn bạn, shop đã nhận hồ sơ</h2><p>Shop sẽ liên hệ bạn qua điện thoại/Zalo trong thời gian sớm nhất.</p><p><a class="btn" href="index.html">Về trang chủ</a></p>`;window.scrollTo(0,0);return;}
+    d.innerHTML=`<h2 style="margin-top:0">Đã nhận hồ sơ của bạn</h2><p>Mã hồ sơ:</p><p class="ma">${esc(ma)}</p><p>Hãy lưu lại mã này. ${me?'Bạn xem tiến trình tại <a href="ho-so-cua-toi.html">Hồ sơ của tôi</a>.':'Bạn có thể <a href="dang-nhap.html">đăng ký tài khoản</a> rồi nhập mã + email để theo dõi và nhắn tin với nhà tuyển dụng.'}</p>`;
+    window.scrollTo(0,0);
+  }catch(x){ busy=false; $('#go').disabled=false; $('#go').textContent='Gửi hồ sơ'; toast(x.message,1); }
+};
+</script></body></html>

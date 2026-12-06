@@ -1,0 +1,32 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="../css/style.css"><title>Lịch phỏng vấn</title></head><body><main class="wrap" id="main"><h1>Lịch phỏng vấn</h1>
+<form id="f" class="card" novalidate><h2 style="margin-top:0">Đặt lịch mới</h2>
+<div class="grid g2"><div><label for="hs">Hồ sơ</label><select id="hs" name="hs"></select></div><div><label for="tg">Ngày giờ</label><input id="tg" name="tg" type="datetime-local"></div>
+<div><label for="ht">Hình thức</label><select id="ht" name="ht"><option>Google Meet</option><option>Tại cửa hàng</option></select></div><div><label for="lk" id="lkl">Link Google Meet (dán vào)</label><input id="lk" name="lk" maxlength="300"></div></div>
+<p class="muted">Tạo link Meet tại <a href="https://meet.google.com/new" target="_blank" rel="noopener">meet.google.com/new</a> rồi dán vào ô trên.</p>
+<p><button class="btn">Tạo lịch</button></p></form>
+<h2>Sắp tới</h2><table class="rt"><thead><tr><th>Thời gian</th><th>Ứng viên</th><th>Hình thức</th><th>Link / địa chỉ</th></tr></thead><tbody id="up"></tbody></table>
+<h2>Đã qua</h2><table class="rt"><thead><tr><th>Thời gian</th><th>Ứng viên</th><th>Hình thức</th><th>Link / địa chỉ</th></tr></thead><tbody id="past"></tbody></table>
+</main><script type="module">
+import {init,db,$,esc,fmt,errs,param,toast} from '../js/ui.js';
+import {taoLich} from '../js/data.js';
+await init({need:'admin'}); const f=$('#f');
+const pad=n=>String(n).padStart(2,'0'), d=new Date(Date.now()+60000);
+f.tg.min=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+let hss=[];
+const link=l=>/^https?:\/\//.test(l)?`<a href="${esc(l)}" target="_blank" rel="noopener">${esc(l)}</a>`:esc(l);
+async function draw(){
+  hss=await db.list('ho_so_ung_tuyen',{order:'tao_luc',desc:true}); const cur=f.hs.value;
+  f.hs.innerHTML=hss.filter(h=>h.trang_thai!=='Từ chối'&&h.trang_thai!=='Nhận việc').map(h=>`<option value="${esc(h.id)}">${esc(h.ho_ten)} (${esc(h.ma_ho_so)}) · ${esc(h.trang_thai)}</option>`).join('');
+  f.hs.value=cur||param('hs')||f.hs.value;
+  const ls=await db.list('lich_phong_van',{order:'thoi_gian'}), by=Object.fromEntries(hss.map(h=>[h.id,h])), n=Date.now();
+  const row=l=>`<tr><td data-l="Thời gian">${fmt(l.thoi_gian)}</td><td data-l="Ứng viên"><a href="ung-vien.html?id=${esc(l.ho_so_id)}">${esc(by[l.ho_so_id]?.ho_ten||'?')}</a></td><td data-l="Hình thức">${esc(l.hinh_thuc)}</td><td data-l="Link">${link(l.link_hoac_dia_chi)}</td></tr>`;
+  $('#up').innerHTML=ls.filter(l=>+new Date(l.thoi_gian)>=n).map(row).join('')||'<tr><td>Chưa có lịch sắp tới.</td></tr>';
+  $('#past').innerHTML=ls.filter(l=>+new Date(l.thoi_gian)<n).reverse().map(row).join('')||'<tr><td>Chưa có.</td></tr>';
+}
+f.ht.onchange=()=>{$('#lkl').textContent=f.ht.value==='Google Meet'?'Link Google Meet (dán vào)':'Địa chỉ phỏng vấn';f.lk.value=f.ht.value==='Google Meet'?'':'104 Quang Trung, Nha Trang';};
+f.onsubmit=async e=>{e.preventDefault();
+  if(errs(f,{hs:f.hs.value?'':'Chọn hồ sơ.',tg:f.tg.value?(new Date(f.tg.value)>new Date()?'':'Không chọn thời gian đã qua.'):'Chọn ngày giờ.',lk:f.lk.value.trim()?(f.ht.value==='Google Meet'&&!/^https?:\/\//.test(f.lk.value.trim())?'Link Meet cần bắt đầu bằng https://':''):'Nhập link hoặc địa chỉ.'}))return;
+  try{await taoLich(hss.find(h=>h.id===f.hs.value),{thoi_gian:f.tg.value,hinh_thuc:f.ht.value,link_hoac_dia_chi:f.lk.value});toast('Đã tạo lịch phỏng vấn.');f.tg.value='';f.lk.value='';await draw();}catch(x){toast(x.message,1);}
+};
+db.subscribe(['lich_phong_van','ho_so_ung_tuyen'],draw); await draw();
+</script></body></html>

@@ -1,0 +1,28 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Đăng nhập / Đăng ký</title><meta name="description" content="Đăng nhập hoặc tạo tài khoản để theo dõi hồ sơ ứng tuyển tại Minh Phong Mobile."><link rel="stylesheet" href="css/style.css"></head><body><main class="wrap" id="main" style="max-width:460px">
+<div class="tabs" role="tablist"><button class="btn" id="t1" role="tab">Đăng nhập</button><button class="btn alt" id="t2" role="tab">Đăng ký</button></div>
+<form id="f" class="card" novalidate>
+<div id="nm" hidden><label for="ho_ten">Họ và tên</label><input id="ho_ten" name="ho_ten" autocomplete="name" maxlength="100"></div>
+<label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email">
+<label for="mk">Mật khẩu</label><input id="mk" name="mk" type="password" autocomplete="current-password">
+<small class="err" id="top" role="alert"></small>
+<p><button class="btn" id="go" style="width:100%">Đăng nhập</button></p>
+</form><div id="hint" class="warn-box" hidden><b>Tài khoản Demo</b><br>Quản trị: admin@minhphong.demo / Admin@123<br>Ứng viên: ungvien@example.com / UngVien@123</div>
+</main><script type="module">
+import {init,$,errs,okEmail,param,safeNext,demo,gon} from './js/ui.js';
+import {auth} from './js/data.js';
+const me=await init(); let reg=false; const f=$('#f');
+const dest=u=>safeNext(param('next'))||(u.vai_tro==='quan_tri'?'admin/index.html':(gon?'index.html':'ho-so-cua-toi.html'));
+if(me){location.replace(dest(me));await new Promise(()=>{});}
+if(demo) $('#hint').hidden=false;
+if(gon){$('#t2').hidden=true;$('#t1').textContent='Đăng nhập quản trị';}
+const mode=r=>{if(gon)r=false;reg=r;$('#nm').hidden=!r;$('#go').textContent=r?'Tạo tài khoản':'Đăng nhập';$('#t1').className='btn'+(r?' alt':'');$('#t2').className='btn'+(r?'':' alt');f.mk.autocomplete=r?'new-password':'current-password';$('#top').textContent='';};
+$('#t1').onclick=()=>mode(false); $('#t2').onclick=()=>mode(true);
+f.onsubmit=async e=>{e.preventDefault(); $('#top').textContent='';
+  const email=f.email.value.trim(),mk=f.mk.value;
+  if(errs(f,{ho_ten:reg&&!f.ho_ten.value.trim()?'Vui lòng nhập họ tên.':'',email:okEmail(email)?'':'Email chưa đúng định dạng.',mk:reg?(mk.length>=8?'':'Mật khẩu cần ít nhất 8 ký tự.'):(mk?'':'Vui lòng nhập mật khẩu.')})) return;
+  $('#go').disabled=true;
+  try{ if(reg) await auth.signUp(email,mk,f.ho_ten.value.trim()); else await auth.signIn(email,mk);
+    location.href=dest(await auth.me());
+  }catch(x){ $('#top').textContent=x.message; $('#go').disabled=false; }
+};
+</script></body></html>

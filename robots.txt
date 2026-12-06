@@ -1,6 +1,8 @@
 User-agent: *
 Allow: /
 Disallow: /Code.gs
+Disallow: /tuyen-dung/admin/
+Disallow: /tuyen-dung/dang-nhap.html
 Disallow: /Ảnh%20gốc%20(chưa%20nén)/
 
 Sitemap: https://minhphongmobile.com/sitemap.xml

@@ -1,0 +1,27 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="../css/style.css"><title>Quản lý tin tuyển</title></head><body><main class="wrap" id="main"><div class="row sp"><h1>Tin tuyển dụng</h1><button class="btn" id="add">+ Thêm tin</button></div>
+<form id="f" class="card" hidden novalidate><h2 id="ft" style="margin-top:0">Tin mới</h2><input type="hidden" name="id">
+<label for="tieu_de">Tên vị trí</label><input id="tieu_de" name="tieu_de" maxlength="150">
+<label for="mo_ta">Mô tả công việc</label><textarea id="mo_ta" name="mo_ta"></textarea>
+<label for="yeu_cau">Yêu cầu</label><textarea id="yeu_cau" name="yeu_cau"></textarea>
+<label for="quyen_loi">Quyền lợi</label><textarea id="quyen_loi" name="quyen_loi"></textarea>
+<div class="grid g3"><div><label for="noi_lam">Nơi làm</label><input id="noi_lam" name="noi_lam"></div><div><label for="hinh_thuc">Hình thức</label><select id="hinh_thuc" name="hinh_thuc"><option>Toàn thời gian</option><option>Bán thời gian</option></select></div><div><label for="han_nop">Hạn nộp</label><input id="han_nop" name="han_nop" type="date"></div></div>
+<p class="row"><button class="btn">Lưu tin</button><button type="button" class="btn alt" id="hu">Hủy</button></p></form>
+<table class="rt"><thead><tr><th>Vị trí</th><th>Nơi làm</th><th>Hồ sơ</th><th>Trạng thái</th><th></th></tr></thead><tbody id="b"></tbody></table>
+</main><script type="module">
+import {init,db,$,esc,errs,toast,fmtD} from '../js/ui.js';
+await init({need:'admin'}); const f=$('#f'); let tins=[],hs=[];
+async function draw(){ [tins,hs]=await Promise.all([db.list('tin_tuyen',{order:'tao_luc',desc:true}),db.list('ho_so_ung_tuyen')]);
+  $('#b').innerHTML=tins.map(t=>{const n=hs.filter(h=>h.tin_id===t.id).length;return `<tr><td data-l="Vị trí"><b>${esc(t.tieu_de)}</b><br><span class="muted">${esc(t.hinh_thuc)}${t.han_nop?' · hạn '+fmtD(t.han_nop):''}</span></td><td data-l="Nơi làm">${esc(t.noi_lam)}</td><td data-l="Hồ sơ">${n}</td><td data-l="Trạng thái">${t.trang_thai==='mo'?'<span class="badge b-Nhận">Đang mở</span>':'<span class="badge b-Từ">Đã đóng</span>'}</td><td><div class="row"><button class="btn alt sm" data-a="e" data-i="${esc(t.id)}">Sửa</button><button class="btn alt sm" data-a="t" data-i="${esc(t.id)}">${t.trang_thai==='mo'?'Đóng tin':'Mở lại'}</button><button class="btn red sm" data-a="x" data-i="${esc(t.id)}">Xóa</button></div></td></tr>`}).join('')||'<tr><td>Chưa có tin.</td></tr>';}
+const show=(t)=>{f.hidden=false;$('#ft').textContent=t?'Sửa tin':'Tin mới';for(const k of ['id','tieu_de','mo_ta','yeu_cau','quyen_loi','noi_lam','han_nop'])f[k].value=t?.[k]||'';f.hinh_thuc.value=t?.hinh_thuc||'Toàn thời gian';f.tieu_de.focus();};
+$('#add').onclick=()=>show(); $('#hu').onclick=()=>f.hidden=true;
+$('#b').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const t=tins.find(x=>x.id===b.dataset.i);
+  try{ if(b.dataset.a==='e')show(t);
+  else if(b.dataset.a==='t'){await db.update('tin_tuyen',t.id,{trang_thai:t.trang_thai==='mo'?'dong':'mo'});toast('Đã cập nhật.');}
+  else if(b.dataset.a==='x'){ if(hs.some(h=>h.tin_id===t.id))return toast('Tin đã có hồ sơ, không xóa được. Hãy bấm "Đóng tin".',1); if(confirm('Xóa tin này?')){await db.remove('tin_tuyen',t.id);toast('Đã xóa.');} }
+  await draw();}catch(x){toast(x.message,1);} };
+f.onsubmit=async e=>{e.preventDefault();
+  if(errs(f,{tieu_de:f.tieu_de.value.trim()?'':'Nhập tên vị trí.',mo_ta:f.mo_ta.value.trim()?'':'Nhập mô tả công việc.'}))return;
+  const p={tieu_de:f.tieu_de.value.trim(),mo_ta:f.mo_ta.value.trim(),yeu_cau:f.yeu_cau.value.trim(),quyen_loi:f.quyen_loi.value.trim(),noi_lam:f.noi_lam.value.trim(),hinh_thuc:f.hinh_thuc.value,han_nop:f.han_nop.value||null};
+  try{ if(f.id.value)await db.update('tin_tuyen',f.id.value,p); else await db.insert('tin_tuyen',{...p,trang_thai:'mo'}); f.hidden=true;toast('Đã lưu tin.');await draw();}catch(x){toast(x.message,1);} };
+db.subscribe(['tin_tuyen','ho_so_ung_tuyen'],draw); await draw();
+</script></body></html>

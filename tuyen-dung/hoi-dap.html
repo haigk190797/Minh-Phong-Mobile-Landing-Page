@@ -1,0 +1,22 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hỏi đáp tuyển dụng</title><meta name="description" content="Các câu hỏi thường gặp khi ứng tuyển tại Minh Phong Mobile và nơi gửi câu hỏi cho nhà tuyển dụng."><link rel="stylesheet" href="css/style.css"></head><body><main class="wrap" id="main" style="max-width:760px">
+<h1>Hỏi đáp</h1><div id="faq">Đang tải…</div>
+<div id="mine" hidden><h2>Câu hỏi của tôi</h2><div id="ml"></div></div>
+<h2>Gửi câu hỏi cho nhà tuyển dụng</h2>
+<form id="f" class="card" novalidate><label for="ten">Tên của bạn</label><input id="ten" name="ten" maxlength="100"><label for="email">Email nhận trả lời</label><input id="email" name="email" type="email"><label for="cau_hoi">Câu hỏi (ít nhất 10 ký tự)</label><textarea id="cau_hoi" name="cau_hoi" maxlength="1000"></textarea><p><button class="btn">Gửi câu hỏi</button></p></form>
+</main><script type="module">
+import {init,db,$,esc,errs,okEmail,toast,fmtD} from './js/ui.js';
+const me=await init(); const f=$('#f'); if(me){f.ten.value=me.ho_ten||'';f.email.value=me.email||'';}
+async function draw(){
+  const pub=await db.faq();
+  $('#faq').innerHTML=pub.map(q=>`<details class="faq"><summary>${esc(q.cau_hoi)}</summary><p class="pre">${esc(q.tra_loi)}</p></details>`).join('')||'<p>Chưa có câu hỏi nào.</p>';
+  const mine=me?all.filter(q=>q.nguoi_dung_id===me.id):[]; $('#mine').hidden=!mine.length;
+  $('#ml').innerHTML=mine.map(q=>`<div class="card"><b>${esc(q.cau_hoi)}</b> <span class="muted">(${fmtD(q.tao_luc)})</span><p class="pre" style="margin:6px 0 0">${q.tra_loi?'<b>Trả lời:</b> '+esc(q.tra_loi):'<i class="muted">Đang chờ nhà tuyển dụng trả lời</i>'}</p></div>`).join('');
+}
+f.onsubmit=async e=>{e.preventDefault();
+  if(errs(f,{ten:f.ten.value.trim()?'':'Vui lòng nhập tên.',email:okEmail(f.email.value.trim())?'':'Email chưa đúng định dạng.',cau_hoi:f.cau_hoi.value.trim().length>=10?'':'Câu hỏi cần ít nhất 10 ký tự.'}))return;
+  const b=f.querySelector('button'); b.disabled=true;
+  try{await db.insert('hoi_dap',{ten:f.ten.value.trim(),email:f.email.value.trim(),cau_hoi:f.cau_hoi.value.trim(),tra_loi:null,cong_khai:false,nguoi_dung_id:me?.id||null});
+    toast('Đã gửi câu hỏi. Chúng tôi sẽ trả lời qua email'+(me?' và tại trang này.':'.'));f.cau_hoi.value='';draw();}catch(x){toast(x.message,1);} b.disabled=false;
+};
+db.subscribe(['hoi_dap'],draw); await draw();
+</script></body></html>

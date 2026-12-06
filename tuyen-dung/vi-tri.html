@@ -1,0 +1,19 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vị trí tuyển dụng</title><meta name="description" content="Danh sách vị trí đang tuyển tại Minh Phong Mobile: bán hàng, kỹ thuật sửa chữa, marketing, thu ngân."><link rel="stylesheet" href="css/style.css"></head><body><main class="wrap" id="main"></main><script type="module">
+import {init,db,esc,$,jobCard,param,fmtD} from './js/ui.js';
+await init(); const m=$('#main'), id=param('id');
+if(id){
+  const j=await db.get('tin_tuyen',id); document.title=(j?j.tieu_de:'Không tìm thấy')+' | Tuyển dụng';
+  if(!j) m.innerHTML='<div class="card"><h1>Không tìm thấy tin</h1><a href="vi-tri.html">← Các vị trí khác</a></div>';
+  else m.innerHTML=`<a href="vi-tri.html">← Tất cả vị trí</a><h1>${esc(j.tieu_de)}</h1><p class="muted">${esc(j.noi_lam)} · ${esc(j.hinh_thuc)}${j.han_nop?' · Hạn nộp '+fmtD(j.han_nop):''}</p>`
+   +(j.trang_thai!=='mo'?'<div class="warn-box"><b>Tin đã đóng.</b> Vị trí này hiện không nhận hồ sơ.</div>':`<a class="btn" href="nop-don.html?tin=${esc(j.id)}">Ứng tuyển ngay</a>`)
+   +`<div class="card pre" style="margin-top:14px"><h2 style="margin-top:0">Mô tả công việc</h2>${esc(j.mo_ta)}<h2>Yêu cầu</h2>${esc(j.yeu_cau)}<h2>Quyền lợi</h2>${esc(j.quyen_loi)}</div>`;
+}else{
+  m.innerHTML=`<h1>Vị trí đang tuyển</h1><div class="row"><div style="flex:2;min-width:200px"><label for="q">Tìm kiếm</label><input id="q" type="search" placeholder="Ví dụ: kỹ thuật, bán hàng"></div><div style="flex:1;min-width:150px"><label for="ht">Hình thức</label><select id="ht"><option value="">Tất cả</option><option>Toàn thời gian</option><option>Bán thời gian</option></select></div></div><p class="muted" id="n"></p><div class="grid g2" id="l"></div>`;
+  const all=(await db.list('tin_tuyen',{eq:{trang_thai:'mo'},order:'tao_luc',desc:true}));
+  const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
+  const draw=()=>{const q=norm($('#q').value.trim()),h=$('#ht').value;
+    const r=all.filter(j=>(!h||j.hinh_thuc===h)&&(!q||norm([j.tieu_de,j.mo_ta,j.noi_lam,j.yeu_cau].join(' ')).includes(q)));
+    $('#n').textContent=r.length+' vị trí'; $('#l').innerHTML=r.map(jobCard).join('')||'<p>Không có vị trí phù hợp.</p>';};
+  $('#q').oninput=draw; $('#ht').onchange=draw; draw();
+}
+</script></body></html>

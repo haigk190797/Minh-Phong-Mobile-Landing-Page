@@ -1,0 +1,28 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="../css/style.css"><title>Hỏi đáp và chat</title></head><body><main class="wrap" id="main"><h1>Hỏi đáp và chat</h1>
+<h2>Chat với ứng viên</h2><div class="grid g2"><div><label for="hs">Chọn hồ sơ</label><select id="hs"></select><p class="muted" id="cn"></p></div><div id="chat"><p class="muted">Chọn hồ sơ để xem hội thoại.</p></div></div>
+<h2>Câu hỏi từ ứng viên</h2><div id="qa"></div>
+</main><script type="module">
+import {init,db,$,$$,esc,fmt,param,toast,chatBox} from '../js/ui.js';
+const me=await init({need:'admin'}); let cur='';
+async function chats(){
+  const [hs,ms]=await Promise.all([db.list('ho_so_ung_tuyen',{order:'tao_luc',desc:true}),db.list('tin_nhan')]);
+  const last={}; ms.forEach(m=>{if(!last[m.ho_so_id]||m.tao_luc>last[m.ho_so_id])last[m.ho_so_id]=m.tao_luc;});
+  const own=hs.filter(h=>h.nguoi_dung_id); own.sort((a,b)=>(last[b.id]||'')>(last[a.id]||'')?1:-1);
+  const sel=$('#hs'),keep=sel.value;
+  sel.innerHTML='<option value="">-- Chọn --</option>'+own.map(h=>`<option value="${esc(h.id)}">${last[h.id]?'● ':''}${esc(h.ho_ten)} (${esc(h.ma_ho_so)})</option>`).join('');
+  sel.value=keep||param('hs')||''; $('#cn').textContent='● = đã có tin nhắn. Chỉ ứng viên có tài khoản mới chat được.';
+  if(sel.value&&sel.value!==cur){cur=sel.value;chatBox($('#chat'),cur,me,true);}
+}
+$('#hs').onchange=()=>{cur=$('#hs').value;if(cur)chatBox($('#chat'),cur,me,true);else $('#chat').innerHTML='';};
+async function qa(){
+  if(document.activeElement?.tagName==='TEXTAREA')return;
+  const qs=await db.list('hoi_dap',{order:'tao_luc',desc:true});
+  $('#qa').innerHTML=qs.map(q=>`<div class="card" data-i="${esc(q.id)}"><div class="row sp"><b>${esc(q.cau_hoi)}</b><span class="badge ${q.tra_loi?'b-Nhận':'b-Đề'}">${q.tra_loi?(q.cong_khai?'Đã trả lời · công khai':'Đã trả lời'):'Chưa trả lời'}</span></div><p class="muted" style="margin:4px 0">${esc(q.ten)} · ${esc(q.email||'')} · ${fmt(q.tao_luc)}</p>
+    <textarea aria-label="Trả lời" placeholder="Nhập câu trả lời...">${esc(q.tra_loi||'')}</textarea><label class="chk"><input type="checkbox" ${q.cong_khai?'checked':''}> Đăng vào FAQ công khai</label><p class="row"><button class="btn sm" data-a="s">Lưu trả lời</button><button class="btn red sm" data-a="x">Xóa</button></p></div>`).join('')||'<p>Chưa có câu hỏi.</p>';
+}
+$('#qa').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const c=b.closest('.card'),id=c.dataset.i;
+  try{ if(b.dataset.a==='x'){if(confirm('Xóa câu hỏi này?')){await db.remove('hoi_dap',id);toast('Đã xóa.');}}
+  else{const t=$('textarea',c).value.trim();if(!t)return toast('Hãy nhập câu trả lời.',1);await db.update('hoi_dap',id,{tra_loi:t,cong_khai:$('input',c).checked});toast('Đã lưu trả lời.');}
+  await qa();}catch(x){toast(x.message,1);} };
+db.subscribe(['hoi_dap','tin_nhan'],()=>{qa();chats();}); await chats(); await qa();
+</script></body></html>

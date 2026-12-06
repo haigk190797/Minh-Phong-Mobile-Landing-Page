@@ -1,0 +1,17 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="../css/style.css"><title>Tổng quan</title></head><body><main class="wrap" id="main"><h1>Tổng quan tuyển dụng</h1><div id="o">Đang tải…</div><p id="rs"></p>
+</main><script type="module">
+import {init,db,$,esc,demo,toast,gon} from '../js/ui.js';
+import {ALL_ST,resetDemo} from '../js/data.js';
+await init({need:'admin'});
+async function draw(){
+  const [hs,tins,lich,qa]=await Promise.all([db.list('ho_so_ung_tuyen'),db.list('tin_tuyen'),db.list('lich_phong_van'),db.list('hoi_dap')]);
+  const w=Date.now()-7*864e5, up=lich.filter(l=>new Date(l.thoi_gian)>new Date()).length, chua=qa.filter(q=>!q.tra_loi).length;
+  const box=(n,t,h)=>`<a class="card stat" style="text-decoration:none;color:inherit" href="${h}"><b>${n}</b>${t}</a>`;
+  const byV=tins.map(t=>[t.tieu_de,hs.filter(h=>h.tin_id===t.id).length]);
+  $('#o').innerHTML=`<div class="grid g4">${box(hs.length,'Tổng hồ sơ','ung-vien.html')}${box(hs.filter(h=>new Date(h.tao_luc)>w).length,'Hồ sơ mới 7 ngày','ung-vien.html')}${box(up,'Lịch phỏng vấn sắp tới','phong-van.html')}${gon?'':box(chua,'Câu hỏi chưa trả lời','hoi-dap.html')}</div>
+  <h2>Theo trạng thái</h2><div class="grid g3">${ALL_ST.map(s=>box(hs.filter(h=>h.trang_thai===s).length,s,'ung-vien.html?tt='+encodeURIComponent(s))).join('')}</div>
+  <h2>Theo vị trí</h2><div class="card">${byV.map(([t,n])=>`<div class="row sp"><span>${esc(t)}</span><b>${n}</b></div>`).join('')||'Chưa có tin'}</div>`;
+}
+db.subscribe(['ho_so_ung_tuyen','lich_phong_van','hoi_dap'],draw); await draw();
+if(demo){$('#rs').innerHTML='<button class="btn red sm" id="r">Đặt lại dữ liệu mẫu</button>';$('#r').onclick=()=>{if(confirm('Xóa mọi thay đổi và về dữ liệu mẫu ban đầu?')){resetDemo();toast('Đã đặt lại.');draw();}};}
+</script></body></html>

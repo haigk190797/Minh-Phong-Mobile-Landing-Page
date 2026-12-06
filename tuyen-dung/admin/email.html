@@ -1,0 +1,41 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="../css/style.css"><title>Email theo mẫu</title></head><body><main class="wrap" id="main"><h1>Email theo mẫu</h1>
+<div class="grid g2">
+<div class="card"><h2 style="margin-top:0">1. Mẫu email</h2><label for="mau">Chọn mẫu</label><select id="mau"></select>
+<label for="mt">Tiêu đề mẫu</label><input id="mt"><label for="mn">Nội dung mẫu</label><textarea id="mn" style="min-height:220px"></textarea>
+<p class="muted">Biến dùng được: {ho_ten} {vi_tri} {ngay_gio} {link_meet} {ma_ho_so} {ten_cong_ty} {hotline}</p><p><button class="btn alt" id="sv">Lưu mẫu</button></p></div>
+<div class="card"><h2 style="margin-top:0">2. Gửi cho ứng viên</h2><label for="hs">Hồ sơ</label><select id="hs"></select>
+<label for="to">Người nhận</label><input id="to" type="email"><label for="st">Tiêu đề</label><input id="st"><label for="sn">Nội dung (sửa tự do trước khi gửi)</label><textarea id="sn" style="min-height:220px"></textarea>
+<p class="row"><button class="btn" id="gm">Gửi bằng Gmail</button><button class="btn alt" id="ml">Mở bằng mailto</button></p><p class="muted">Tab Gmail mở với thư soạn sẵn, bạn kiểm tra rồi bấm Gửi. Hệ thống lưu lịch sử vào hồ sơ.</p></div></div>
+<h2>Lịch sử email</h2><table class="rt"><thead><tr><th>Lúc</th><th>Ứng viên</th><th>Tiêu đề</th><th>Mẫu</th></tr></thead><tbody id="lh"></tbody></table>
+</main><script type="module">
+import {init,db,$,esc,fmt,param,toast,CONFIG} from '../js/ui.js';
+const me=await init({need:'admin'});
+let maus=[],hss=[],tins={},lichs=[];
+const fill=(s,h)=>{const t=tins[h?.tin_id]||'',l=lichs.filter(x=>x.ho_so_id===h?.id&&+new Date(x.thoi_gian)>Date.now()).sort((a,b)=>a.thoi_gian<b.thoi_gian?-1:1)[0]||lichs.filter(x=>x.ho_so_id===h?.id).pop();
+  const v={ho_ten:h?.ho_ten||'{ho_ten}',vi_tri:t,ngay_gio:l?fmt(l.thoi_gian):'(chưa đặt lịch)',link_meet:l?l.link_hoac_dia_chi:'(chưa có)',ma_ho_so:h?.ma_ho_so||'',ten_cong_ty:CONFIG.tenCongTy,hotline:CONFIG.hotline};
+  return s.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m);};
+const mau=()=>maus.find(x=>x.id===$('#mau').value), hso=()=>hss.find(x=>x.id===$('#hs').value);
+function fillSend(){const h=hso(),m=mau();$('#to').value=h?.email||'';$('#st').value=m?fill($('#mt').value,h):'';$('#sn').value=m?fill($('#mn').value,h):'';}
+function showMau(){const m=mau();$('#mt').value=m?.tieu_de||'';$('#mn').value=m?.noi_dung||'';fillSend();}
+async function load(){
+  [maus,hss,lichs]=await Promise.all([db.list('mau_email'),db.list('ho_so_ung_tuyen',{order:'tao_luc',desc:true}),db.list('lich_phong_van')]);
+  tins=Object.fromEntries((await db.list('tin_tuyen')).map(t=>[t.id,t.tieu_de]));
+  const cm=$('#mau').value,ch=$('#hs').value;
+  $('#mau').innerHTML=maus.map(m=>`<option value="${esc(m.id)}">${esc(m.ten)}</option>`).join('');
+  $('#hs').innerHTML=hss.map(h=>`<option value="${esc(h.id)}">${esc(h.ho_ten)} (${esc(h.ma_ho_so)}) · ${esc(h.trang_thai)}</option>`).join('');
+  if(cm)$('#mau').value=cm; $('#hs').value=ch||param('hs')||$('#hs').value;
+  if(!$('#mn').value)showMau(); await hist();
+}
+async function hist(){const ls=await db.list('lich_su_email',{order:'luc',desc:true}),by=Object.fromEntries(hss.map(h=>[h.id,h])),mm=Object.fromEntries(maus.map(m=>[m.id,m.ten]));
+  $('#lh').innerHTML=ls.map(x=>`<tr><td data-l="Lúc">${fmt(x.luc)}</td><td data-l="Ứng viên"><a href="ung-vien.html?id=${esc(x.ho_so_id)}">${esc(by[x.ho_so_id]?.ho_ten||'?')}</a></td><td data-l="Tiêu đề">${esc(x.tieu_de||'')}</td><td data-l="Mẫu">${esc(mm[x.mau_id]||'')}</td></tr>`).join('')||'<tr><td>Chưa gửi email nào.</td></tr>';}
+const log=()=>db.insert('lich_su_email',{ho_so_id:hso().id,mau_id:mau()?.id||null,nguoi_gui_id:me.id,luc:new Date().toISOString(),den_email:$('#to').value.trim(),tieu_de:$('#st').value.trim()}).then(hist).catch(x=>toast(x.message,1));
+function send(kind){ if(!hso())return toast('Chọn hồ sơ.',1); if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('#to').value.trim()))return toast('Email người nhận chưa đúng.',1);
+  const to=encodeURIComponent($('#to').value.trim()),su=encodeURIComponent($('#st').value),bo=encodeURIComponent($('#sn').value);
+  if(kind==='g')window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${su}&body=${bo}`,'_blank','noopener'); else location.href=`mailto:${to}?subject=${su}&body=${bo}`;
+  log(); toast('Đã mở thư và lưu lịch sử.'); }
+$('#gm').onclick=()=>send('g'); $('#ml').onclick=()=>send('m');
+$('#mau').onchange=showMau; $('#hs').onchange=fillSend;
+$('#mt').oninput=$('#mn').oninput=fillSend;
+$('#sv').onclick=async()=>{const m=mau();if(!m||!$('#mt').value.trim()||!$('#mn').value.trim())return toast('Mẫu không được để trống.',1);try{await db.update('mau_email',m.id,{tieu_de:$('#mt').value,noi_dung:$('#mn').value});m.tieu_de=$('#mt').value;m.noi_dung=$('#mn').value;toast('Đã lưu mẫu.');}catch(x){toast(x.message,1);}};
+await load();
+</script></body></html>

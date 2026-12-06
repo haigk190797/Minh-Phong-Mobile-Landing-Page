@@ -1,0 +1,11 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tuyển dụng</title><meta name="description" content="Cơ hội việc làm tại Minh Phong Mobile: bán hàng, kỹ thuật sửa chữa, marketing, thu ngân. Ứng tuyển online nhanh trong vài phút."><link rel="stylesheet" href="css/style.css"></head><body><main class="wrap" id="main">
+<section class="hero"><h1 id="h">Tuyển dụng</h1><p id="kh"></p><div class="row"><a class="btn" href="vi-tri.html">Xem vị trí đang tuyển</a><a class="btn alt" id="qa" href="hoi-dap.html">Hỏi đáp</a></div></section>
+<h2>Vị trí đang mở</h2><div class="grid g2" id="jobs" aria-live="polite">Đang tải…</div><p><a href="vi-tri.html">Xem tất cả vị trí →</a></p>
+<h2>Quy trình ứng tuyển</h2><div class="grid g4"><div class="card"><b>1. Nộp đơn</b><br><span class="muted">Điền form, đính kèm CV</span></div><div class="card"><b>2. Sàng lọc</b><br><span class="muted">Shop xem hồ sơ, phản hồi trong 3 ngày</span></div><div class="card"><b>3. Phỏng vấn</b><br><span class="muted">Tại shop hoặc Google Meet</span></div><div class="card"><b>4. Nhận việc</b><br><span class="muted">Nhận đề nghị và bắt đầu</span></div></div>
+<h2>Vì sao chọn chúng tôi</h2><div class="grid g3"><div class="card"><b>Sản phẩm chính hãng</b><br><span class="muted">Làm việc với iPhone chính hãng, uy tín với khách.</span></div><div class="card"><b>Đào tạo bài bản</b><br><span class="muted">Được hướng dẫn sản phẩm và kỹ năng từ ngày đầu.</span></div><div class="card"><b>Thu nhập rõ ràng</b><br><span class="muted">Lương cứng cộng thưởng theo hiệu quả.</span></div></div>
+</main><script type="module">
+import {init,db,esc,$,jobCard,CONFIG,gon} from './js/ui.js';
+await init(); if(gon) $('#qa').remove(); $('#h').textContent='Gia nhập '+CONFIG.tenCongTy; $('#kh').textContent=CONFIG.khauHieu;
+const j=(await db.list('tin_tuyen',{eq:{trang_thai:'mo'},order:'tao_luc',desc:true})).slice(0,4);
+$('#jobs').innerHTML=j.map(jobCard).join('')||'<p>Hiện chưa có vị trí đang mở.</p>';
+</script></body></html>
