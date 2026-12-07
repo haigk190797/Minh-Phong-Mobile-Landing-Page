@@ -9,6 +9,7 @@ export const CONFIG = {
   hotline: '0941 319 292',
   diaChi: ['104 Quang Trung, Nha Trang', '503 Đường 2/4, Nha Trang', '197 Trần Quý Cáp, Ninh Hòa'],
   webShop: '../index.html', // link "← Về trang shop" ở menu ứng viên; để '' thì ẩn
+  nhanGap: 'Cần tuyển gấp', // nhãn xanh lá IN HOA sau tiêu đề mỗi tin đang mở; để '' thì ẩn
   cheDoGon: true,           // true = gọn (ứng viên chỉ xem tin + nộp đơn, shop liên hệ qua điện thoại/Zalo; ẩn đăng ký, hồ sơ, chat, hỏi đáp). false = đầy đủ như cũ
   supabaseUrl: 'https://qoaypiioolejkuqgkbbd.supabase.co',          // https://xxxx.supabase.co
   supabaseAnonKey: 'sb_publishable_GlSoeBaEZ8Lv4ziM8rZQlQ_Kb-IUVhv'       // khóa anon (public). Chỉ dán khóa public (anon), không dán khóa bí mật.

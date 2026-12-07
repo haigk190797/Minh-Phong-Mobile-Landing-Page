@@ -25,7 +25,8 @@ export function steps(st) {
   const s = STEPS.map((x, i) => `<span class="${st === 'Từ chối' ? '' : i < k ? 'done' : i === k ? 'now' : ''}">${x}</span>`).join('');
   return `<div class="steps" aria-label="Tiến trình hồ sơ">${s}<span class="${st === 'Từ chối' ? 'bad' : ''}">Từ chối</span></div>`;
 }
-export const jobCard = (j) => `<a class="card" style="display:block;text-decoration:none;color:inherit" href="${base}vi-tri.html?id=${esc(j.id)}"><h3 style="margin-top:0">${esc(j.tieu_de)}</h3><p class="muted" style="margin:0 0 6px">${esc(j.noi_lam)} · ${esc(j.hinh_thuc)}${j.han_nop ? ' · Hạn nộp ' + fmtD(j.han_nop) : ''}</p><p style="margin:0" class="pre">${esc((j.mo_ta || '').slice(0, 110))}${(j.mo_ta || '').length > 110 ? '…' : ''}</p></a>`;
+export const gapTag = (j) => (CONFIG.nhanGap && j?.trang_thai !== 'dong' ? ` <span class="gap">${esc(CONFIG.nhanGap)}</span>` : '');
+export const jobCard = (j) => `<a class="card" style="display:block;text-decoration:none;color:inherit" href="${base}vi-tri.html?id=${esc(j.id)}"><h3 style="margin-top:0">${esc(j.tieu_de)}${gapTag(j)}</h3><p class="muted" style="margin:0 0 6px">${esc(j.noi_lam)} · ${esc(j.hinh_thuc)}${j.han_nop ? ' · Hạn nộp ' + fmtD(j.han_nop) : ''}</p><p style="margin:0" class="pre">${esc((j.mo_ta || '').slice(0, 110))}${(j.mo_ta || '').length > 110 ? '…' : ''}</p></a>`;
 
 const NAV_C = [['index.html', 'Trang chủ'], ['vi-tri.html', 'Vị trí tuyển'], ['hoi-dap.html', 'Hỏi đáp'], ['ho-so-cua-toi.html', 'Hồ sơ của tôi']];
 const NAV_A = [['index.html', 'Tổng quan'], ['tin-tuyen.html', 'Tin tuyển'], ['ung-vien.html', 'Ứng viên'], ['phong-van.html', 'Phỏng vấn'], ['email.html', 'Email'], ['hoi-dap.html', 'Hỏi đáp & chat']];

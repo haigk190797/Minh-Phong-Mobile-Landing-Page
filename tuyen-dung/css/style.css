@@ -43,3 +43,5 @@ details.faq{background:#fff;border:1px solid var(--line);border-radius:12px;marg
 .ma{font-size:1.6rem;font-weight:800;letter-spacing:1px;color:var(--cd)}
 .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
 [hidden]{display:none!important}
+
+.gap{display:inline-block;vertical-align:middle;margin-left:6px;padding:3px 10px;border-radius:999px;background:#e7f7ec;color:#16a34a;font-size:.74em;font-weight:800;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
